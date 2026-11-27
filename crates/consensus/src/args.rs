@@ -338,8 +338,14 @@ pub struct Args {
     )]
     pub allow_private_ips: bool,
 
-    /// Whether to allow DNS-based ingress addresses.
-    #[arg(long = "consensus.allow-dns", default_value_t = true)]
+    /// Allow DNS-based ingress addresses. On by default; set to `false` to disable.
+    #[arg(
+        long = "consensus.allow-dns",
+        default_value_t = true,
+        default_missing_value = "true",
+        num_args = 0..=1,
+        require_equals = true
+    )]
     pub allow_dns: bool,
 
     /// Time into the future that a timestamp can be and still be considered valid.
@@ -771,6 +777,14 @@ mod tests {
 
     fn parse(args: &[&str]) -> TestCli {
         TestCli::try_parse_from(std::iter::once("test").chain(args.iter().copied())).unwrap()
+    }
+
+    #[test_case(&["--dev"] => true)]
+    #[test_case(&["--dev", "--consensus.allow-dns"] => true)]
+    #[test_case(&["--dev", "--consensus.allow-dns=true"] => true)]
+    #[test_case(&["--dev", "--consensus.allow-dns=false"] => false)]
+    fn allow_dns_parses(args: &[&str]) -> bool {
+        parse(args).consensus.allow_dns
     }
 
     #[test]
